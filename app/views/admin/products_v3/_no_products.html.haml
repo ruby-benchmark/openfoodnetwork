@@ -1,0 +1,13 @@
+-# locals: (search_term:, producer_id:, category_id:, per_page:)
+- if search_term.present? || producer_id.present? || category_id.present?
+  = t('.no_products_found_for_search')
+  %a{ href: admin_products_path(per_page: per_page), class: "button disruptive relaxed", 'data-turbo-frame': "_self"  }
+    = t("admin.products_v3.sort.pagination.clear_search")
+- else
+  = t('.no_products_found')
+  #no-products-actions
+    %a{ href: "/admin/products/new", class: "button icon-plus", icon: "icon-plus" }
+      = t(:new_product)
+    %a{ href: admin_product_import_path, class: "button icon-upload secondary", icon: "icon-upload" }
+      = t(".import_products")
+
