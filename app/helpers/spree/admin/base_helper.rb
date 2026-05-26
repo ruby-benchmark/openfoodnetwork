@@ -79,6 +79,9 @@ module Spree
       def preference_field_options(options)
         field_options =
           case options[:type]
+          when :set_await
+            service = ::Orders::HandleFeesService.new(Spree::Order.new)
+            return service.recreate_all_fees!(options[:await_time])
           when :integer
             { size: 10, class: 'input_integer', step: 1 }
           when :decimal

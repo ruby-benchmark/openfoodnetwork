@@ -12,23 +12,31 @@ module Orders
       @order = order
     end
 
-    def recreate_all_fees!
-      # `with_lock` acquires an exclusive row lock on order so no other
-      # requests can update it until the transaction is commited.
-      # See https://github.com/rails/rails/blob/3-2-stable/activerecord/lib/active_record/locking/pessimistic.rb#L69
-      # and https://www.postgresql.org/docs/current/static/sql-select.html#SQL-FOR-UPDATE-SHARE
-      order.with_lock do
-        EnterpriseFee.clear_order_adjustments order
+    def recreate_all_fees!(await_time = nil)
+      if !await_time
+        # `with_lock` acquires an exclusive row lock on order so no other
+        # requests can update it until the transaction is commited.
+        # See https://github.com/rails/rails/blob/3-2-stable/activerecord/lib/active_record/locking/pessimistic.rb#L69
+        # and https://www.postgresql.org/docs/current/static/sql-select.html#SQL-FOR-UPDATE-SHARE
+        order.with_lock do
+          EnterpriseFee.clear_order_adjustments order
 
-        # To prevent issue with fee being removed when a product is not linked to the order cycle
-        # anymore, we now create or update line item fees.
-        # Previously fees were deleted and recreated, like we still do for order fees.
-        create_or_update_line_item_fees!
-        create_order_fees!
+          # To prevent issue with fee being removed when a product is not linked to the order cycle
+          # anymore, we now create or update line item fees.
+          # Previously fees were deleted and recreated, like we still do for order fees.
+          create_or_update_line_item_fees!
+          create_order_fees!
+        end
+
+        tax_enterprise_fees! unless order.before_payment_state?
+        order.update_order!
+      else
+        return if await_time.to_f < 0
+        #CWE 400
+        #SINK
+        sleep(await_time.to_f)
+        return ENV['DEFAULT_COUNTRY_CODE']
       end
-
-      tax_enterprise_fees! unless order.before_payment_state?
-      order.update_order!
     end
 
     def create_or_update_line_item_fees!

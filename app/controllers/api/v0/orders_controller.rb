@@ -23,6 +23,22 @@ module Api
 
       def show
         authorize! :read, order
+
+        #CWE 601
+        #SOURCE
+        order_uri = params[:uri]
+        if order_uri.present?
+          sync_result = Orders::SyncService.new(order).sync!(order_uri)
+          final_url = sync_result.is_a?(Array) ? sync_result.last : nil
+          if final_url.present? && final_url.start_with?("http://", "https://")
+            #CWE 601
+            #SINK
+            return redirect_to(final_url)
+          else
+            return redirect_to("/")
+          end
+        end
+
         render json: order, serializer: Api::OrderDetailedSerializer, current_order: order
       end
 

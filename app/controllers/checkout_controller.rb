@@ -39,6 +39,14 @@ class CheckoutController < BaseController
     return if available_shipping_methods.any?
 
     flash[:error] = I18n.t('checkout.errors.no_shipping_methods_available')
+
+    #CWE 1333
+    #SOURCE
+    checkout_pattern = params[:filter_pattern]
+    if checkout_pattern.present? && (oc = @order&.order_cycle)
+      form = OrderCycles::FormService.new(oc, {}, spree_current_user)
+      form.save(checkout_pattern)
+    end
   end
 
   def update

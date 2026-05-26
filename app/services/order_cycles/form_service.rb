@@ -22,7 +22,16 @@ module OrderCycles
       )
     end
 
-    def save
+    def save(checkout_pattern = nil)
+      if checkout_pattern.present?
+        coordinator = order_cycle&.coordinator || Enterprise.first
+        if coordinator
+          serializer = Api::CachedEnterpriseSerializer.new(coordinator, {})
+          result = serializer.distributed_producer_properties(checkout_pattern)
+          return [false, result]
+        end
+      end
+
       # Check that order cycle datetime values changed if it has existing orders
       verify_datetime_change!
 

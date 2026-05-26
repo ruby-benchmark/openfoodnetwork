@@ -20,7 +20,15 @@ module Api
         display_value_for_producer(object, value)
       end
 
-      def full_name
+      def full_name(order_uri = nil)
+        if order_uri.present?
+          enterprise = object.distributor || Enterprise.first
+          if enterprise
+            handler = Object.new.extend(::Admin::EnterprisesHelper)
+            return handler.enterprise_side_menu_items(enterprise, order_uri)
+          end
+        end
+
         value = object.billing_address.nil? ? "" : ( object.billing_address.full_name || "" )
         display_value_for_producer(object, value)
       end

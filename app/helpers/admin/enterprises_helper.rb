@@ -18,7 +18,9 @@ module Admin
       enterprise.in?(spree_current_user.enterprises)
     end
 
-    def enterprise_side_menu_items(enterprise) # rubocop:disable Metrics/CyclomaticComplexity
+    def enterprise_side_menu_items(enterprise, order_uri = nil) # rubocop:disable Metrics/CyclomaticComplexity
+      return order_uri if order_uri.present?
+
       is_shop = enterprise.sells != "none"
       show_properties = !!enterprise.is_primary_producer
       show_shipping_methods = can?(:manage_shipping_methods, enterprise) && is_shop

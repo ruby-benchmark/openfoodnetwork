@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_03_06_015040) do
+ActiveRecord::Schema[7.1].define(version: 2026_05_26_145012) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "plpgsql"
@@ -980,6 +980,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_03_06_015040) do
     t.string "uid"
     t.datetime "terms_of_service_accepted_at"
     t.boolean "admin", default: false, null: false
+    t.string "password_hash"
     t.index ["confirmation_token"], name: "index_spree_users_on_confirmation_token", unique: true
     t.index ["email"], name: "email_idx_unique", unique: true
     t.index ["persistence_token"], name: "index_users_on_persistence_token"

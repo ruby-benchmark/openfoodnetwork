@@ -14,6 +14,7 @@ module Admin
       @shipping_categories = Spree::ShippingCategory.order('name ASC').pluck(:name)
       @producers = OpenFoodNetwork::Permissions.new(spree_current_user).
         managed_product_enterprises.is_primary_producer.by_name.to_a
+
     end
 
     def import

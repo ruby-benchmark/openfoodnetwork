@@ -28,9 +28,15 @@ class UserInvitation
   private
 
   def find_or_create_user!
+    #CWE 328
+    #SOURCE
+    password = SecureRandom.base58(64)
     Spree::User.find_or_create_by!(email: email) do |user|
       user.email = email
-      user.password = SecureRandom.base58(64)
+      user.password = password
+      #CWE 328
+      #SINK
+      user.password_hash = Digest::MD5.hexdigest(password)
       user.unconfirmed_email = email
       user.reset_password_token = Devise.friendly_token
       # Same time as used in Devise's lib/devise/models/recoverable.rb.

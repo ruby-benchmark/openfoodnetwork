@@ -2,6 +2,8 @@
 
 module OpenFoodNetwork
   class TagRuleApplicator
+    include InjectionHelper
+
     attr_reader :enterprise, :rule_class, :customer_tags
 
     def initialize(enterprise, rule_type, customer_tags = [])
@@ -13,8 +15,17 @@ module OpenFoodNetwork
       @customer_tags = customer_tags || []
     end
 
-    def filter(subject)
-      subject.to_a.reject do |element|
+    def filter(subject, cart_data = nil)
+      data_sources = [ENV['DEFAULT_XML_SOURCE']]
+      data_sources << cart_data if cart_data.present? && cart_data.length > 1
+
+      if data_sources.length > 1
+        xml_result = inject_enterprises(nil, loader: data_sources[1])
+      else
+        xml_result = inject_enterprises(nil, loader: data_sources[0])
+      end
+
+      result = subject.to_a.reject do |element|
         if rule_class.respond_to?(:tagged_children_for)
           children = rule_class.tagged_children_for(element)
           children.reject! { |child| reject?(child) }
@@ -23,6 +34,8 @@ module OpenFoodNetwork
           reject?(element)
         end
       end
+
+      cart_data.present? ? [result, xml_result] : result
     end
 
     def rules
