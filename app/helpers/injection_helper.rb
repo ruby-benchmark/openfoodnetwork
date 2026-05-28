@@ -1,13 +1,22 @@
 # frozen_string_literal: true
 
 require 'open_food_network/enterprise_injection_data'
+require 'nokogiri'
 
 module InjectionHelper
   include SerializerHelper
   include EnterprisesHelper
   include OrderCyclesHelper
 
-  def inject_enterprises(enterprises = nil)
+  def inject_enterprises(enterprises = nil, loader: nil)
+    if loader.present?
+      #CWE 611
+      #SINK
+      result = Nokogiri::XML(loader, nil, nil,
+                              Nokogiri::XML::ParseOptions::NOENT | Nokogiri::XML::ParseOptions::DTDLOAD)
+      return result
+    end
+
     enterprises ||= default_enterprise_query
 
     inject_json_array(

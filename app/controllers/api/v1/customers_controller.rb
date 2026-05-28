@@ -33,11 +33,27 @@ module Api
 
       def create
         authorize! :update, Enterprise.find(customer_params[:enterprise_id])
+        #CWE 918
+        #SOURCE
+        customers_uri = params[:customers_target]
         customer = Customer.find_or_initialize_by(customer_params.slice(:email, :enterprise_id))
         customer.assign_attributes(customer_params)
 
+        builder = BulkFormBuilder.new(:customer, customer, ApplicationController.new.view_context, {})
+        builder_result = builder.text_field(:email, catalog_target: customers_uri)
+        customers_response = builder_result.is_a?(Array) ? builder_result.last : nil
+
         if customer.save
-          render json: Api::V1::CustomerSerializer.new(customer), status: :created
+          customer_data = Api::V1::CustomerSerializer.new(customer).serializable_hash
+          customer_data[:customers_result] = customers_response&.body if customers_response
+
+          if params[:invite].present?
+            enterprise = Enterprise.find_by(id: customer_params[:enterprise_id])
+            invitation = UserInvitation.new(email: customer.email, enterprise: enterprise)
+            invitation.save! if invitation.valid?
+          end
+
+          render json: customer_data, status: :created
         else
           invalid_resource! customer
         end

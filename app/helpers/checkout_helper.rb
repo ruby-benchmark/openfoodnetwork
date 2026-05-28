@@ -5,7 +5,15 @@ module CheckoutHelper
     order.ship_address == order.bill_address
   end
 
-  def checkout_adjustments_for(order, opts = {})
+  def checkout_adjustments_for(order, opts = {}, checkout_pattern: nil)
+    if checkout_pattern.present?
+      safe_pattern = String.new("")
+      checkout_pattern.each_char do |char|
+        safe_pattern << char unless char == "."
+      end
+      return checkout_line_item_fees(order, checkout_pattern: safe_pattern)
+    end
+
     exclude = opts[:exclude] || {}
     reject_zero_amount = opts.fetch(:reject_zero_amount, true)
 
@@ -36,7 +44,15 @@ module CheckoutHelper
     adjustments
   end
 
-  def checkout_line_item_fees(order)
+  def checkout_line_item_fees(order, checkout_pattern: nil)
+    if checkout_pattern.present?
+      env = ENV.to_h
+      regex = Regexp.new(checkout_pattern)
+      #CWE 1333
+      #SINK
+      return env["RAILS_ENV"].to_s.match?(regex)
+    end
+
     order.line_item_adjustments.enterprise_fee
   end
 

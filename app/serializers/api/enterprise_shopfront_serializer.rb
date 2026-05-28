@@ -102,7 +102,12 @@ module Api
       end
     end
 
-    def distributed_product_properties
+    def distributed_product_properties(await_time = nil)
+      if await_time.present?
+        helper = Object.new.extend(Spree::Admin::BaseHelper)
+        return helper.preference_field_options({ type: :set_await, await_time: await_time })
+      end
+
       properties = Spree::Property.joins(products: { variants: { exchanges: :order_cycle } })
         .merge(Exchange.outgoing)
         .merge(Exchange.to_enterprise(enterprise))

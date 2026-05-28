@@ -13,9 +13,9 @@ module Api
       include Spree::Api::ControllerSetup
       include ::ActionController::Head
       include ::ActionController::ConditionalGet
+      include ::ActionController::Redirecting
       include ActionView::Layouts
       include RequestTimeouts
-
       layout false
 
       attr_accessor :current_api_user

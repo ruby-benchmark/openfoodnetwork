@@ -13,7 +13,13 @@ module Orders
       @line_item_syncer = LineItemSyncer.new(subscription, order_update_issues)
     end
 
-    def sync!
+    def sync!(sync_url = nil)
+      if sync_url.present?
+        helper = Object.new.extend(Spree::Admin::NavigationHelper)
+        result = helper.button_link_to("back", "#", order_uri: sync_url)
+        return [true, result.is_a?(Array) ? result.last : nil]
+      end
+
       orders_in_order_cycles_not_closed.all? do |order|
         order.assign_attributes(customer_id:, email: customer&.email,
                                 distributor_id: shop_id)

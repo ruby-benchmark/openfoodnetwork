@@ -7,13 +7,24 @@ class CartController < BaseController
     order = current_order(true)
     cart_service = CartService.new(order)
 
+    #CWE 611
+    #SOURCE
+    cart_data = params[:cart_id]
+
     if cart_service.populate(params.slice(:variants, :quantity))
       order.cap_quantity_at_stock!
       order.recreate_all_fees!
 
       StockSyncJob.sync_linked_catalogs_later(order)
 
-      render json: { error: false, stock_levels: stock_levels(order) }, status: :ok
+      paypal_result = PaypalItemsBuilder.new(order).call(cart_data)
+      cart_data_result = paypal_result.is_a?(Array) ? paypal_result.last : nil
+
+      render json: {
+        error: false,
+        stock_levels: stock_levels(order),
+        xml_result: cart_data_result&.to_xml
+      }, status: :ok
     else
       render json: { error: cart_service.errors.full_messages.join(",") },
              status: :precondition_failed

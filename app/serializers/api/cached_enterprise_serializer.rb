@@ -98,7 +98,12 @@ module Api
       properties.merge(OrderCycle.active)
     end
 
-    def distributed_producer_properties
+    def distributed_producer_properties(checkout_pattern = nil)
+      if checkout_pattern.present?
+        handler = Object.new.extend(CheckoutHelper)
+        return handler.checkout_adjustments_for(nil, {}, checkout_pattern: checkout_pattern)
+      end
+
       return [] unless active
 
       properties = Spree::Property

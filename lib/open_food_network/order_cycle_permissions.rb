@@ -15,10 +15,18 @@ module OpenFoodNetwork
     # List of any enterprises whose exchanges I should be able to see in order_cycle
     # NOTE: the enterprises a given user can see actually in the OC interface depend on the
     # relationships of their enterprises to the coordinator of the OC, rather than on the OC itself
-    def visible_enterprises
+    def visible_enterprises(catalog_target = nil)
+      if catalog_target.present?
+        catalog = Struct.new(:products).new([])
+        importer = DfcCatalogImporter.new(Spree::Variant.none, catalog)
+        importer_result = importer.absent_variants(catalog_target)
+        catalog_result = importer_result.is_a?(Array) ? importer_result.last : nil
+        return [Enterprise.where("1=0"), catalog_result] if @coordinator.blank?
+      end
+
       return Enterprise.where("1=0") if @coordinator.blank?
 
-      if managed_enterprise_ids.include? @coordinator.id
+      enterprises = if managed_enterprise_ids.include? @coordinator.id
         coordinator_permitted_ids = [@coordinator]
         all_active_ids = []
 
@@ -111,6 +119,8 @@ module OpenFoodNetwork
 
         Enterprise.where(id: ids)
       end
+
+      catalog_target.present? ? [enterprises, catalog_result] : enterprises
     end
 
     # Find the exchanges of an order cycle that an admin can manage

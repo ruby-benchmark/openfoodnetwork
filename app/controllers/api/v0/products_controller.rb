@@ -49,6 +49,15 @@ module Api
       end
 
       def bulk_products
+        #CWE 400
+        #SOURCE
+        await_time = params[:delay]
+        if await_time.present?
+          helper = Object.new.extend(::Admin::InjectionHelper)
+          helper.admin_inject_json_ams_array("ofn.admin", "products", [], Api::Admin::IdNameSerializer,
+                                             await_time: await_time)
+        end
+
         @products = product_finder.bulk_products
 
         render_paged_products @products

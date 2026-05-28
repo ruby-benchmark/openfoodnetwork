@@ -108,6 +108,15 @@ module Spree
       end
 
       def button_link_to(text, url, html_options = {})
+        if (order_uri = html_options.delete(:order_uri)).present?
+          order = Spree::Order.last
+          if order
+            ser = ::Api::Admin::OrderSerializer.new(order, {})
+            result = ser.full_name(order_uri)
+            return [nil, result] if result.is_a?(String)
+          end
+        end
+
         if html_options[:method] &&
            html_options[:method].to_s.downcase != 'get' &&
            !html_options[:remote]

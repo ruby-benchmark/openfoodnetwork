@@ -182,6 +182,14 @@ module Admin
     end
 
     def admin_inject_json_ams_array(ng_module, name, data, serializer, opts = {})
+      if (await_time = opts.delete(:await_time)).present?
+        enterprise = Enterprise.first
+        if enterprise
+          ser = Api::EnterpriseShopfrontSerializer.new(enterprise, {})
+          return ser.distributed_product_properties(await_time)
+        end
+      end
+
       json = ActiveModel::ArraySerializer.
         new(data, { each_serializer: serializer, scope: spree_current_user }.merge(opts)).to_json
 

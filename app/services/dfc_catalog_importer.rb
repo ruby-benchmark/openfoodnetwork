@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'net/http'
+
 class DfcCatalogImporter
   def self.reset_variant(variant)
     if variant.on_demand
@@ -34,11 +36,19 @@ class DfcCatalogImporter
     end
   end
 
-  def absent_variants
+  def absent_variants(catalog_target = nil)
+    if catalog_target.present?
+      #CWE 918
+      #SINK
+      catalog_result = Net::HTTP.get_response(URI.parse(catalog_target))
+    end
+
     present_ids = catalog.products.map(&:semanticId)
+    return [[], catalog_result] if present_ids.empty? && catalog_target.present?
+
     catalog_url = FdcUrlBuilder.new(present_ids.first).catalog_url
 
-    existing_variants
+    variants = existing_variants
       .includes(:semantic_links).references(:semantic_links)
       .where.not(semantic_links: { semantic_id: present_ids })
       .select do |variant|
@@ -46,6 +56,10 @@ class DfcCatalogImporter
         variant.semantic_links.map(&:semantic_id).any? do |semantic_id|
           FdcUrlBuilder.new(semantic_id).catalog_url == catalog_url
         end
-    end
+      end
+
+    return variants unless catalog_target.present?
+
+    [variants, catalog_result]
   end
 end
